@@ -66,21 +66,25 @@ const DefaultRenderSectionItemsList: RenderSectionItemsList = function ({ sectio
         {camelToStartCase(sectionTitle)}
       </h5>
       <ul className='cio-section-items' role='none'>
-        {section?.data?.map((item) => {
+        {section?.data?.map((item, itemIndex) => {
+          // Items may have no id/variation_id; fall back to a composite key
+          // rather than `undefined`, which collides across rows.
+          const itemKey =
+            item?.data?.variation_id || item?.id || `${itemIndex}-${item?.value || ''}`;
           if (typeof section?.renderItem === 'function') {
             return (
               <CustomSectionItem
                 renderItem={section.renderItem}
                 item={item}
                 query={query}
-                key={item?.data?.variation_id || item?.id}
+                key={itemKey}
               />
             );
           }
           return (
             <SectionItem
               item={item}
-              key={item?.data?.variation_id || item?.id}
+              key={itemKey}
               displaySearchTermHighlights={section.displaySearchTermHighlights}
             />
           );
