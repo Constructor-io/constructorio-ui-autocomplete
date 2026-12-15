@@ -50,7 +50,7 @@ describe('trackRecommendationView', () => {
     ]);
   });
 
-  it('does not match any section when section attribute is missing (no arbitrary first-pod match)', () => {
+  it('falls back to the default Products section when the section attribute is missing', () => {
     const { client, trackRecommendationViewSpy } = makeClient();
     const target = makeTarget({ cnstrcRecommendationsPodId: 'bestsellers' });
 

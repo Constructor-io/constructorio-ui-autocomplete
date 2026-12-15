@@ -18,21 +18,17 @@ export default function useSections(
   const [podsData, setPodsData] = useState<Record<string, PodData>>({});
 
   // Get Active Sections defined by configuration object
-  const { activeSections, showZeroStateSections, setActiveSections } = useActiveSections(
-    query,
-    sections,
-    podsData,
-    zeroStateSections
-  );
+  const { activeSections, activeSectionsConfig, showZeroStateSections, setActiveSections } =
+    useActiveSections(query, sections, podsData, zeroStateSections);
 
   // create refs for active sections
   const sectionsRefs = useRef<RefObject<HTMLLIElement>[]>(activeSections.map(() => createRef()));
 
-  // Get API results for each active section
+  // Fetch from the un-merged config: activeSections changes with podsData, which would refetch forever
   const { recommendations, autocomplete } = useSectionsResults(
     query,
     cioClient,
-    activeSections,
+    activeSectionsConfig,
     advancedParameters
   );
 

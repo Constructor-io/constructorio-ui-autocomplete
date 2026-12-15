@@ -1,7 +1,7 @@
 /* eslint-disable no-console */
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { CioAutocomplete } from '../../../src';
 import { mockCioClientJS } from '../../test-utils';
 import * as helpers from '../../../src/utils/helpers';
@@ -647,6 +647,42 @@ describe('CioAutocomplete Client-Side Rendering', () => {
         expect(firstItem.getAttribute(cnstrcDataAttrs.common.itemId)).toBeTruthy();
         expect(firstItem).toHaveAttribute(cnstrcDataAttrs.recommendations.strategyId, 'bestsellers');
       }
+    });
+
+    it('Fetches a zero-state recommendations pod once after its response lands', async () => {
+      const cioJsClient = mockCioClientJS();
+
+      render(
+        <CioAutocomplete
+          cioJsClient={cioJsClient}
+          onSubmit={onSubmit}
+          openOnFocus
+          zeroStateSections={[{ type: 'recommendations', podId: 'bestsellers', numResults: 6 }]}
+        />
+      );
+
+      fireEvent.focus(screen.getByRole('combobox'));
+
+      const resultsContainer = await screen.findByTestId('cio-results', {}, { timeout: 5000 });
+      await waitFor(
+        () => {
+          expect(
+            resultsContainer.querySelector(
+              `[${cnstrcDataAttrs.recommendations.recommendationsContainer}]`
+            )
+          ).not.toBeNull();
+        },
+        { timeout: 5000 }
+      );
+
+      // Let the podsData update re-render; a refetch loop would call the API again here
+      await act(async () => {
+        await new Promise((resolve) => {
+          setTimeout(resolve, 200);
+        });
+      });
+
+      expect(cioJsClient.recommendations.getRecommendations).toHaveBeenCalledTimes(1);
     });
 
     it('Renders two recommendation sections that share a podId but target different indexSectionName', async () => {

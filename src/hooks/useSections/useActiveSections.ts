@@ -36,6 +36,9 @@ export default function useActiveSections(
 
   return {
     activeSections: activeSectionsTransformed,
+    // The un-merged state: its identity changes only on setActiveSections, not on every podsData
+    // update, so fetching from it doesn't refetch each time a pod response lands.
+    activeSectionsConfig: activeSections,
     showZeroStateSections,
     setActiveSections,
   };
