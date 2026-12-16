@@ -6,7 +6,7 @@ const useCustomBlur = (isOpen: boolean, closeMenu: () => void, autocompleteClass
       const classNames = autocompleteClassName.split(' ').join('.');
       const target = event.composedPath()[0] as Element | undefined;
       if (isOpen && !target?.closest(`.${classNames}`)) {
-      closeMenu();
+        closeMenu();
       }
     },
     [closeMenu, isOpen, autocompleteClassName]
