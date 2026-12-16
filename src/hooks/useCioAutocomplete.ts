@@ -122,7 +122,8 @@ const useCioAutocomplete = (options: UseCioAutocompleteOptions) => {
     ...rest,
   });
 
-  useCustomBlur(isOpen, closeMenu, autocompleteClassName);
+  // Close dropdown when clicking outside of the autocomplete container
+  useCustomBlur(isOpen, closeMenu, autocompleteClassName); 
 
   // Log console errors
   useConsoleErrors(sections, activeSections);
@@ -196,8 +197,9 @@ const useCioAutocomplete = (options: UseCioAutocompleteOptions) => {
           }
         },
         onMouseDown: (event: React.MouseEvent<HTMLInputElement>) => {
+          const root = event.currentTarget.getRootNode() as Document | ShadowRoot;
           // True if this click is the one that focuses the input.
-          isFocusingClick.current = document.activeElement !== event.currentTarget;
+          isFocusingClick.current = root.activeElement !== event.currentTarget;
         },
         onClick: (event: React.MouseEvent<HTMLInputElement>) => {
           // downshift 8 toggles the menu from its own onClick (InputClick), which would undo
@@ -208,10 +210,12 @@ const useCioAutocomplete = (options: UseCioAutocompleteOptions) => {
             };
             nativeEvent.preventDownshiftDefault = true;
           }
+          isFocusingClick.current = false; 
         },
       }),
       value: query,
       onFocus: () => {
+        isFocusingClick.current = !isOpen;
         if (options.onFocus) {
           options.onFocus();
         }

@@ -4,8 +4,9 @@ const useCustomBlur = (isOpen: boolean, closeMenu: () => void, autocompleteClass
   const handleDocumentClick = useCallback(
     (event: MouseEvent) => {
       const classNames = autocompleteClassName.split(' ').join('.');
-      if (isOpen && !(event.target as HTMLElement)?.closest(`.${classNames}`)) {
-        closeMenu();
+      const target = event.composedPath()[0] as Element | undefined;
+      if (isOpen && !target?.closest(`.${classNames}`)) {
+      closeMenu();
       }
     },
     [closeMenu, isOpen, autocompleteClassName]
