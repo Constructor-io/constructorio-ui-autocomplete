@@ -123,7 +123,7 @@ const useCioAutocomplete = (options: UseCioAutocompleteOptions) => {
   });
 
   // Close dropdown when clicking outside of the autocomplete container
-  useCustomBlur(isOpen, closeMenu, autocompleteClassName); 
+  useCustomBlur(isOpen, closeMenu, autocompleteClassName);
 
   // Log console errors
   useConsoleErrors(sections, activeSections);
@@ -150,6 +150,7 @@ const useCioAutocomplete = (options: UseCioAutocompleteOptions) => {
     getItemProps: (item: Item) => {
       const { index, sectionId } = getItemPosition({ item, items });
       const sectionItemTestId = `cio-item-${sectionId?.replace(' ', '')}`;
+      const downshiftItemProps = getItemPropsDownShift({ item, index });
 
       // Products always have links,
       // Search Suggestions and Recent Searches with getSearchResultsUrl have links
@@ -170,8 +171,7 @@ const useCioAutocomplete = (options: UseCioAutocompleteOptions) => {
             // Trigger default click behavior. downshift 8 types this handler as optional and
             // as a mouse handler, but it only dispatches ItemClick and reads nothing off the
             // event, so forwarding the keyboard event is safe.
-            const { onClick: onItemClick } = getItemPropsDownShift({ item, index });
-            onItemClick?.(event as unknown as React.MouseEvent);
+            downshiftItemProps.onClick?.(event as unknown as React.MouseEvent);
           }
         },
       };
@@ -180,7 +180,7 @@ const useCioAutocomplete = (options: UseCioAutocompleteOptions) => {
       const dataAttributes = getItemCnstrcDataAttributes(item);
 
       return {
-        ...getItemPropsDownShift({ item, index }),
+        ...downshiftItemProps,
         // @deprecated `sectionItemTestId` will be removed as a className in the next major version
         className: `cio-item ${sectionItemTestId}`,
         'data-testid': sectionItemTestId,
@@ -210,7 +210,7 @@ const useCioAutocomplete = (options: UseCioAutocompleteOptions) => {
             };
             nativeEvent.preventDownshiftDefault = true;
           }
-          isFocusingClick.current = false; 
+          isFocusingClick.current = false;
         },
       }),
       value: query,
