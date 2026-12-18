@@ -78,6 +78,8 @@ const useCioAutocomplete = (options: UseCioAutocompleteOptions) => {
 
   const [query, setQuery] = useState(defaultInput || '');
   const isFocusingClick = useRef(false);
+  // True between a mousedown on the input and the click that follows it.
+  const isMouseDownOnInput = useRef(false);
   const previousQuery = usePrevious(query);
   const cioClient = useCioClient({
     apiKey,
@@ -200,6 +202,7 @@ const useCioAutocomplete = (options: UseCioAutocompleteOptions) => {
           const root = event.currentTarget.getRootNode() as Document | ShadowRoot;
           // True if this click is the one that focuses the input.
           isFocusingClick.current = root.activeElement !== event.currentTarget;
+          isMouseDownOnInput.current = true;
         },
         onClick: (event: React.MouseEvent<HTMLInputElement>) => {
           // downshift 8 toggles the menu from its own onClick (InputClick), which would undo
@@ -211,11 +214,18 @@ const useCioAutocomplete = (options: UseCioAutocompleteOptions) => {
             nativeEvent.preventDownshiftDefault = true;
           }
           isFocusingClick.current = false;
+          isMouseDownOnInput.current = false;
+        },
+        onBlur: () => {
+          // A mousedown that never became a click (e.g. dragged off the input).
+          isMouseDownOnInput.current = false;
         },
       }),
       value: query,
       onFocus: () => {
-        isFocusingClick.current = !isOpen;
+        // A mousedown on the input already decided (onMouseDown). Otherwise the focus came from
+        // a <label> click, keyboard or code: only suppress the next click if the menu was closed.
+        if (!isMouseDownOnInput.current) isFocusingClick.current = !isOpen;
         if (options.onFocus) {
           options.onFocus();
         }
