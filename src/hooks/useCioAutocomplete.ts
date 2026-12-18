@@ -317,7 +317,7 @@ const useCioAutocomplete = (options: UseCioAutocompleteOptions) => {
         role: 'none',
         [cnstrcDataAttrs.common.section]:
           section.data[0]?.section ||
-          (isCustomSection(section) ? undefined : section.indexSectionName),
+          ('indexSectionName' in section ? section.indexSectionName : undefined),
       };
 
       if (isCustomSection(section)) {

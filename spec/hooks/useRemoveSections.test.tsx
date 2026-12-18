@@ -33,7 +33,7 @@ const variantRequest = {
 };
 
 describe('useRemoveSections', () => {
-  it('clears the whole zero state when the API sets the disable-zero-state-recommendations variant', () => {
+  it('removes only the recommendations sections from the zero state when the API sets the disable-zero-state-recommendations variant', () => {
     const setActiveSections = jest.fn();
     renderHook(() =>
       useRemoveSections(
@@ -45,7 +45,7 @@ describe('useRemoveSections', () => {
       )
     );
 
-    expect(setActiveSections).toHaveBeenLastCalledWith([]);
+    expect(setActiveSections).toHaveBeenLastCalledWith([customSection]);
   });
 
   it('keeps every zero-state section when the response has no such variant', () => {
@@ -112,12 +112,12 @@ describe('useSections zero-state removal (podsData hydrated from the pod respons
       });
     });
 
-  it('clears the zero-state sections once the pod response carries the variant', async () => {
+  it('removes the recommendations section once the pod response carries the variant', async () => {
     const cioClient = makeClient(variantRequest);
     const { result } = renderHook(() => useSections('', cioClient, sections, zeroStateSections));
 
     await waitFor(() => {
-      expect(result.current.activeSections).toEqual([]);
+      expect(result.current.activeSections).toEqual([customSection]);
     });
     await settle();
     expect(cioClient.recommendations.getRecommendations).toHaveBeenCalledTimes(1);
