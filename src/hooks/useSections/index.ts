@@ -25,7 +25,7 @@ export default function useSections(
   const sectionsRefs = useRef<RefObject<HTMLLIElement>[]>(activeSections.map(() => createRef()));
 
   // Fetch from the un-merged config: activeSections changes with podsData, which would refetch forever
-  const { recommendations, autocomplete } = useSectionsResults(
+  const { recommendations, autocomplete, recentSearches } = useSectionsResults(
     query,
     cioClient,
     activeSectionsConfig,
@@ -47,10 +47,14 @@ export default function useSections(
     zeroStateSections
   );
 
-  // Combine recommendations and autocomplete results in sectionsResults
+  // Combine recommendations, autocomplete and recent searches results in sectionsResults
   const sectionsResults = useMemo(
-    () => ({ ...autocomplete.results, ...recommendations.results }),
-    [autocomplete.results, recommendations.results]
+    () => ({
+      ...autocomplete.results,
+      ...recommendations.results,
+      ...recentSearches.results,
+    }),
+    [autocomplete.results, recommendations.results, recentSearches.results]
   );
 
   // Return current active sections populated with data from the API response sectionsResults
