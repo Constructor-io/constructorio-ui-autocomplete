@@ -91,11 +91,36 @@ export const getCioClient = (apiKey?: string, cioClientOptions?: ConstructorClie
   return null;
 };
 
-export const getRecommendationPodKey = ({
-  podId,
-  indexSectionName,
-}: Pick<RecommendationsSectionConfiguration, 'podId' | 'indexSectionName'>) =>
-  `${podId}::${indexSectionName ?? DEFAULT_RECOMMENDATION_INDEX_SECTION}`;
+// The fields of a recommendations section that are sent with its request. Two sections can share
+// a podId and an indexSectionName and still ask for different results through any of them.
+const RECOMMENDATION_REQUEST_PARAMETERS = [
+  'numResults',
+  'itemIds',
+  'term',
+  'filters',
+  'variationsMap',
+  'hiddenFields',
+  'preFilterExpression',
+  'fmtOptions',
+] as const;
+
+type RecommendationPodKeySource = Pick<
+  RecommendationsSectionConfiguration,
+  'podId' | 'indexSectionName'
+> &
+  Partial<
+    Pick<RecommendationsSectionConfiguration, (typeof RECOMMENDATION_REQUEST_PARAMETERS)[number]>
+  >;
+
+export const getRecommendationPodKey = (section: RecommendationPodKeySource) => {
+  const { podId, indexSectionName } = section;
+  const podKey = `${podId}::${indexSectionName ?? DEFAULT_RECOMMENDATION_INDEX_SECTION}`;
+  const requestParameters = RECOMMENDATION_REQUEST_PARAMETERS.filter(
+    (name) => section[name] !== undefined
+  ).map((name) => [name, section[name]]);
+
+  return requestParameters.length ? `${podKey}::${JSON.stringify(requestParameters)}` : podKey;
+};
 
 export const getActiveSectionsWithData = (
   activeSections: UserDefinedSection[],

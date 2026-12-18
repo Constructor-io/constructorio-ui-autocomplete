@@ -763,6 +763,79 @@ describe('CioAutocomplete Client-Side Rendering', () => {
       expect(productSection!.container.textContent).not.toContain('Search Suggestions-value');
       expect(suggestionsSection!.container.textContent).not.toContain('Products-value');
     });
+
+    it('Renders two recommendation sections that share a podId and indexSectionName but use different filters', async () => {
+      const cioJsClient = mockCioClientJS();
+      cioJsClient.recommendations.getRecommendations = jest.fn((podId: string, params: any) => {
+        const group = params.filters.group_id;
+        return Promise.resolve({
+          request: { section: params.section, num_results: 1, pod_id: podId },
+          response: {
+            results: [
+              {
+                data: {
+                  id: `group-${group}-id`,
+                  url: 'no-url',
+                  description: 'description',
+                  price: 1,
+                  image_url: 'example.jpg',
+                },
+                value: `group-${group}-value`,
+                strategy: { id: 'bestsellers' },
+              },
+            ],
+            total_num_results: 1,
+            pod: { id: 'bestsellers', display_name: 'Best Sellers' },
+          },
+          result_id: `result-group-${group}`,
+        });
+      });
+
+      render(
+        <CioAutocomplete
+          cioJsClient={cioJsClient}
+          onSubmit={onSubmit}
+          openOnFocus
+          zeroStateSections={[
+            {
+              type: 'recommendations',
+              podId: 'bestsellers',
+              indexSectionName: 'Products',
+              filters: { group_id: '1657' },
+            },
+            {
+              type: 'recommendations',
+              podId: 'bestsellers',
+              indexSectionName: 'Products',
+              filters: { group_id: '585' },
+            },
+          ]}
+        />
+      );
+
+      fireEvent.focus(screen.getByRole('combobox'));
+
+      const resultsContainer = await screen.findByTestId('cio-results', {}, { timeout: 5000 });
+
+      const [firstContainer, secondContainer] = await waitFor(
+        () => {
+          const containers = resultsContainer.querySelectorAll(
+            `[${cnstrcDataAttrs.recommendations.recommendationsContainer}]`
+          );
+          expect(containers.length).toBe(2);
+          return Array.from(containers);
+        },
+        { timeout: 5000 }
+      );
+
+      expect(firstContainer.textContent).toContain('group-1657-value');
+      expect(firstContainer.textContent).not.toContain('group-585-value');
+      expect(secondContainer.textContent).toContain('group-585-value');
+      expect(secondContainer.textContent).not.toContain('group-1657-value');
+
+      expect(firstContainer).toHaveAttribute(cnstrcDataAttrs.common.resultId, 'result-group-1657');
+      expect(secondContainer).toHaveAttribute(cnstrcDataAttrs.common.resultId, 'result-group-585');
+    });
   });
 
   describe('Recent searches', () => {

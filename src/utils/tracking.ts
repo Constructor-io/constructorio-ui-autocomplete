@@ -2,7 +2,6 @@ import { Nullable } from '@constructor-io/constructorio-client-javascript';
 import ConstructorIOClient from '@constructor-io/constructorio-client-javascript/lib/types/constructorio';
 import { isRecommendationsSection } from '../typeGuards';
 import { Section } from '../types';
-import { getRecommendationPodKey } from './helpers';
 
 // eslint-disable-next-line import/no-cycle
 import { CONSTANTS, storeRecentSearches, storeRecentAction } from './beaconUtils';
@@ -23,16 +22,12 @@ export const trackRecommendationView = (
   cioClient: Nullable<ConstructorIOClient>
 ) => {
   if (target.dataset.cnstrcRecommendationsPodId) {
-    // Match by composite podKey (podId + indexSectionName), since a single podId may be
-    // reused across multiple sections (e.g. Products vs. Search Suggestions). Both sides
-    // funnel through getRecommendationPodKey so the default section handling stays consistent.
-    const targetPodKey = getRecommendationPodKey({
-      podId: target.dataset.cnstrcRecommendationsPodId,
-      indexSectionName: target.dataset.cnstrcSection,
-    });
+    // Match the section by the element it renders into, which is the one the observer watches.
+    // A podId may be reused across sections (Products vs. Search Suggestions), and the same pod
+    // and section may be reused with different filters, so the target's data attributes can be
+    // identical for two sections.
     const recommendationSection = activeSectionsWithData.find(
-      (section) =>
-        isRecommendationsSection(section) && getRecommendationPodKey(section) === targetPodKey
+      (section) => isRecommendationsSection(section) && section.ref?.current === target
     );
     const recommendationItems = recommendationSection?.data.map((item) => ({
       itemId: item.data?.id as string | undefined,

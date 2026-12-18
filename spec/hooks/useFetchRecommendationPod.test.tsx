@@ -58,6 +58,58 @@ describe('useFetchRecommendationPod', () => {
     expect(result.current.podsData[suggestionsKey].resultId).toBe('result-Search Suggestions');
   });
 
+  it('keeps results separate when two pods share a podId and indexSectionName but use different filters', async () => {
+    const getRecommendations = jest.fn(
+      (_podId: string, params: { section: string; filters: { group_id: string } }) => {
+        const group = params.filters.group_id;
+        return Promise.resolve({
+          request: { section: params.section, num_results: 1, pod_id: 'bestsellers' },
+          response: {
+            results: [
+              {
+                data: { id: `group-${group}-id` },
+                value: `group-${group}-value`,
+                strategy: { id: 'bestsellers' },
+              },
+            ],
+            total_num_results: 1,
+            pod: { id: 'bestsellers', display_name: 'Best Sellers' },
+          },
+          result_id: `result-group-${group}`,
+        });
+      }
+    );
+    const cioClient = { recommendations: { getRecommendations } } as any;
+    const pods: RecommendationsSectionConfiguration[] = [
+      {
+        type: 'recommendations',
+        podId: 'bestsellers',
+        indexSectionName: 'Products',
+        filters: { group_id: '1657' },
+      },
+      {
+        type: 'recommendations',
+        podId: 'bestsellers',
+        indexSectionName: 'Products',
+        filters: { group_id: '585' },
+      },
+    ];
+
+    const { result } = renderHook(() => useFetchRecommendationPod(cioClient, pods));
+
+    await waitFor(() => {
+      expect(Object.keys(result.current.recommendationsResults)).toHaveLength(2);
+    });
+
+    const [firstKey, secondKey] = pods.map(getRecommendationPodKey);
+
+    expect(result.current.recommendationsResults[firstKey][0].value).toBe('group-1657-value');
+    expect(result.current.recommendationsResults[secondKey][0].value).toBe('group-585-value');
+
+    expect(result.current.podsData[firstKey].resultId).toBe('result-group-1657');
+    expect(result.current.podsData[secondKey].resultId).toBe('result-group-585');
+  });
+
   it('keys a single pod by composite key', async () => {
     const cioClient = makeClient();
     const pods: RecommendationsSectionConfiguration[] = [
