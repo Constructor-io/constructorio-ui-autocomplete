@@ -372,6 +372,45 @@ describe('CioAutocomplete Client-Side Rendering', () => {
     });
   });
 
+  describe('Input id', () => {
+    it('Points the label at the input', () => {
+      const { container } = render(<CioAutocomplete apiKey={DEMO_API_KEY} onSubmit={() => {}} />);
+
+      const searchInput = screen.getByRole('combobox');
+      const label = container.querySelector('label');
+
+      expect(label).toHaveAttribute('for', searchInput.id);
+    });
+
+    it('Keeps the same input id across re-renders', () => {
+      render(<CioAutocomplete apiKey={DEMO_API_KEY} onSubmit={() => {}} />);
+
+      const searchInput = screen.getByRole('combobox');
+      const initialId = searchInput.id;
+
+      fireEvent.focus(searchInput);
+      fireEvent.change(searchInput, { target: { value: 'a' } });
+      fireEvent.change(searchInput, { target: { value: 'ab' } });
+
+      expect(screen.getByRole('combobox').id).toBe(initialId);
+    });
+
+    it('Refocuses the input when the clear button is clicked', async () => {
+      render(<CioAutocomplete apiKey={DEMO_API_KEY} onSubmit={() => {}} />);
+
+      const searchInput = screen.getByRole('combobox');
+      fireEvent.change(searchInput, { target: { value: 'ab' } });
+      // The input is focused by now, so blur it to prove the clear button brings focus back.
+      searchInput.blur();
+      expect(searchInput).not.toHaveFocus();
+
+      fireEvent.click(screen.getByTestId('cio-clear-btn'));
+
+      // The clear handler refocuses after a 100 ms setTimeout (SearchInput.tsx:25), so wait for it.
+      await waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus());
+    });
+  });
+
   describe('shopifyDefaults', () => {
     const originalLocation = window.location;
 

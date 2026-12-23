@@ -43,10 +43,10 @@ export const CustomRender: Story = {
           return (
             <form {...getFormProps()}>
               {/* eslint-disable-next-line jsx-a11y/label-has-associated-control */}
-              <label {...getLabelProps()} htmlFor='custom-input'>
+              <label {...getLabelProps()} htmlFor={inputProps.id}>
                 Search:
               </label>
-              <input id='custom-input' {...inputProps} placeholder='Type to search...' />
+              <input {...inputProps} placeholder='Type to search...' />
               <button type='submit'>Go</button>
               <button type='button' onClick={() => setQuery('')}>
                 Clear

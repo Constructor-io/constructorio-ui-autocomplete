@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import useCioClient from './useCioClient';
 import useDownShift from './useDownShift';
 import {
@@ -77,6 +77,9 @@ const useCioAutocomplete = (options: UseCioAutocompleteOptions) => {
   }
 
   const [query, setQuery] = useState(defaultInput || '');
+  const isFocusingClick = useRef(false);
+  // True between a mousedown on the input and the click that follows it.
+  const isMouseDownOnInput = useRef(false);
   const previousQuery = usePrevious(query);
   const cioClient = useCioClient({
     apiKey,
@@ -121,6 +124,7 @@ const useCioAutocomplete = (options: UseCioAutocompleteOptions) => {
     ...rest,
   });
 
+  // Close dropdown when clicking outside of the autocomplete container
   useCustomBlur(isOpen, closeMenu, autocompleteClassName);
 
   // Log console errors
@@ -148,6 +152,7 @@ const useCioAutocomplete = (options: UseCioAutocompleteOptions) => {
     getItemProps: (item: Item) => {
       const { index, sectionId } = getItemPosition({ item, items });
       const sectionItemTestId = `cio-item-${sectionId?.replace(' ', '')}`;
+      const downshiftItemProps = getItemPropsDownShift({ item, index });
 
       // Products always have links,
       // Search Suggestions and Recent Searches with getSearchResultsUrl have links
@@ -165,8 +170,10 @@ const useCioAutocomplete = (options: UseCioAutocompleteOptions) => {
 
           if (isEnter) {
             event.preventDefault();
-            // Trigger default click behavior
-            getItemPropsDownShift({ item, index }).onClick(event);
+            // Trigger default click behavior. downshift 8 types this handler as optional and
+            // as a mouse handler, but it only dispatches ItemClick and reads nothing off the
+            // event, so forwarding the keyboard event is safe.
+            downshiftItemProps.onClick?.(event as unknown as React.MouseEvent);
           }
         },
       };
@@ -175,7 +182,7 @@ const useCioAutocomplete = (options: UseCioAutocompleteOptions) => {
       const dataAttributes = getItemCnstrcDataAttributes(item);
 
       return {
-        ...getItemPropsDownShift({ item, index }),
+        ...downshiftItemProps,
         // @deprecated `sectionItemTestId` will be removed as a className in the next major version
         className: `cio-item ${sectionItemTestId}`,
         'data-testid': sectionItemTestId,
@@ -191,9 +198,34 @@ const useCioAutocomplete = (options: UseCioAutocompleteOptions) => {
             onChange(e.target.value);
           }
         },
+        onMouseDown: (event: React.MouseEvent<HTMLInputElement>) => {
+          const root = event.currentTarget.getRootNode() as Document | ShadowRoot;
+          // True if this click is the one that focuses the input.
+          isFocusingClick.current = root.activeElement !== event.currentTarget;
+          isMouseDownOnInput.current = true;
+        },
+        onClick: (event: React.MouseEvent<HTMLInputElement>) => {
+          // downshift 8 toggles the menu from its own onClick (InputClick), which would undo
+          // the open our onFocus just did. Suppress it on the first click/ onFocus.
+          if (isFocusingClick.current) {
+            const nativeEvent = event.nativeEvent as MouseEvent & {
+              preventDownshiftDefault?: boolean;
+            };
+            nativeEvent.preventDownshiftDefault = true;
+          }
+          isFocusingClick.current = false;
+          isMouseDownOnInput.current = false;
+        },
+        onBlur: () => {
+          // A mousedown that never became a click (e.g. dragged off the input).
+          isMouseDownOnInput.current = false;
+        },
       }),
       value: query,
       onFocus: () => {
+        // A mousedown on the input already decided (onMouseDown). Otherwise the focus came from
+        // a <label> click, keyboard or code: only suppress the next click if the menu was closed.
+        if (!isMouseDownOnInput.current) isFocusingClick.current = !isOpen;
         if (options.onFocus) {
           options.onFocus();
         }

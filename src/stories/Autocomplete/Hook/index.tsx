@@ -66,8 +66,8 @@ export function HooksTemplate(args) {
   return (
     <div className={autocompleteClassName}>
       <form {...getFormProps()}>
-        <label htmlFor='cio-input' {...getLabelProps()}>
-          <input id='cio-input' {...inputProps} />
+        <label {...getLabelProps()} htmlFor={inputProps.id}>
+          <input {...inputProps} />
         </label>
         <button
           className='cio-clear-btn'
@@ -227,8 +227,8 @@ function YourComponent() {
   return (
     <div className={autocompleteClassName}>
       <form {...getFormProps()}>
-        <label htmlFor='cio-input' {...getLabelProps()}>
-          <input id='cio-input' {...inputProps} />
+        <label {...getLabelProps()} htmlFor={inputProps.id}>
+          <input {...inputProps} />
         </label>
         <button
           className='cio-clear-btn'

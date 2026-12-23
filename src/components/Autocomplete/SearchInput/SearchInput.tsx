@@ -12,8 +12,8 @@ function DefaultRenderInput({ getFormProps, getInputProps, getLabelProps, setQue
 
   return (
     <form {...getFormProps()}>
-      <label {...getLabelProps()} htmlFor='cio-input'>
-        <input id='cio-input' {...inputProps} enterKeyHint='search' />
+      <label {...getLabelProps()} htmlFor={inputProps.id}>
+        <input {...inputProps} enterKeyHint='search' />
       </label>
       <button
         className='cio-clear-btn'
