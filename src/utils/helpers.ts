@@ -9,7 +9,16 @@ export type GetItemPosition = (args: { item: Item; items: Item[] }) => {
 };
 
 export const getItemPosition: GetItemPosition = ({ item, items }) => {
-  const index = items.findIndex((itemInFlatList) => itemInFlatList?.id === item?.id);
+  // Items may have no id (ItemData.id is optional) or share an id across
+  // variations, so identity must be resolved by reference first. Falling
+  // back to an `undefined === undefined` id match would return the first
+  // id-less item for every id-less item.
+  let index = item ? items.indexOf(item) : -1;
+
+  if (index < 0 && item?.id != null) {
+    index = items.findIndex((itemInFlatList) => itemInFlatList?.id === item.id);
+  }
+
   const sectionId = items[index]?.section;
   return { sectionId, index };
 };

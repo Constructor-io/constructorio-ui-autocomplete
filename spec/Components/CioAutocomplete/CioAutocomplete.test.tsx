@@ -244,6 +244,55 @@ describe('CioAutocomplete Client-Side Rendering', () => {
 
     expect(console.error).not.toHaveBeenCalled();
   });
+  it('Submits the clicked item when items have no id', async () => {
+    const mockCioClient = mockCioClientJS();
+    const suggestion = (value: string, totalNumResults: number) => ({
+      value,
+      matched_terms: [],
+      labels: {},
+      // Suggestions may carry no data.id (ItemData.id is optional)
+      data: { total_num_results: totalNumResults },
+    });
+
+    mockCioClient.autocomplete.getAutocompleteResults = jest.fn().mockResolvedValue({
+      sections: {
+        'Search Suggestions': [
+          suggestion('red shoes', 12),
+          suggestion('red heels', 3),
+          suggestion('red boots', 7),
+        ],
+        Products: [],
+      },
+      total_num_results_per_section: {},
+      result_id: '123',
+      request: { term: 'red' },
+    });
+
+    const onSubmitSpy = jest.fn();
+    render(
+      <CioAutocomplete apiKey={DEMO_API_KEY} cioJsClient={mockCioClient} onSubmit={onSubmitSpy} />
+    );
+
+    const searchInput = screen.getByRole('combobox');
+    fireEvent.change(searchInput, { target: { value: 'red' } });
+
+    const bootsOption = await screen.findByText('red boots', undefined, { timeout: 5000 });
+
+    // Only the hovered item should be marked selected
+    fireEvent.mouseMove(bootsOption);
+    const options = screen.getAllByRole('option');
+    expect(
+      options.filter((option) => option.getAttribute('aria-selected') === 'true')
+    ).toHaveLength(1);
+    expect(bootsOption.closest('[role="option"]')?.getAttribute('aria-selected')).toBe('true');
+
+    fireEvent.click(bootsOption);
+
+    await waitFor(() => expect(onSubmitSpy).toHaveBeenCalled());
+    const submittedItem = onSubmitSpy.mock.calls[0][0]?.item;
+    expect(submittedItem?.value).toBe('red boots');
+  });
+
   describe('Custom UI variant', () => {
     afterEach(() => {
       window.sessionStorage.removeItem('_constructorio_custom_autosuggest_ui');
