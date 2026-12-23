@@ -372,6 +372,33 @@ describe('CioAutocomplete Client-Side Rendering', () => {
     });
   });
 
+  describe('Input id', () => {
+    it('Keeps the same input id across re-renders', () => {
+      render(<CioAutocomplete apiKey={DEMO_API_KEY} onSubmit={() => {}} />);
+
+      const searchInput = screen.getByRole('combobox');
+      const initialId = searchInput.id;
+
+      fireEvent.focus(searchInput);
+      fireEvent.change(searchInput, { target: { value: 'a' } });
+      fireEvent.change(searchInput, { target: { value: 'ab' } });
+
+      expect(screen.getByRole('combobox').id).toBe(initialId);
+    });
+
+    it('Refocuses the input when the clear button is clicked', async () => {
+      render(<CioAutocomplete apiKey={DEMO_API_KEY} onSubmit={() => {}} />);
+
+      const searchInput = screen.getByRole('combobox');
+      fireEvent.change(searchInput, { target: { value: 'ab' } });
+      searchInput.blur();
+
+      fireEvent.click(screen.getByTestId('cio-clear-btn'));
+
+      await waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus());
+    });
+  });
+
   describe('shopifyDefaults', () => {
     const originalLocation = window.location;
 
