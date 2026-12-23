@@ -30,6 +30,7 @@ describe('useDownShift', () => {
     expect(ids[0]).toMatch(/^cio-autocomplete-\d+$/);
   });
 
+  // idCounter is module-level, so the values depend on test order: assert they differ.
   it('Gives each instance its own id', () => {
     const props = { setQuery: () => {}, items: [], cioClient: null };
     renderHook(() => useDownShift(props));

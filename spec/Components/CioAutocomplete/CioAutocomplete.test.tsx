@@ -391,10 +391,13 @@ describe('CioAutocomplete Client-Side Rendering', () => {
 
       const searchInput = screen.getByRole('combobox');
       fireEvent.change(searchInput, { target: { value: 'ab' } });
+      // The input is focused by now, so blur it to prove the clear button brings focus back.
       searchInput.blur();
+      expect(searchInput).not.toHaveFocus();
 
       fireEvent.click(screen.getByTestId('cio-clear-btn'));
 
+      // The clear handler refocuses after a 100 ms setTimeout (SearchInput.tsx:25), so wait for it.
       await waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus());
     });
   });
