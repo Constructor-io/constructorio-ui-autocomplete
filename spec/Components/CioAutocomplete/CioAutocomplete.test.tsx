@@ -373,6 +373,15 @@ describe('CioAutocomplete Client-Side Rendering', () => {
   });
 
   describe('Input id', () => {
+    it('Points the label at the input', () => {
+      const { container } = render(<CioAutocomplete apiKey={DEMO_API_KEY} onSubmit={() => {}} />);
+
+      const searchInput = screen.getByRole('combobox');
+      const label = container.querySelector('label');
+
+      expect(label).toHaveAttribute('for', searchInput.id);
+    });
+
     it('Keeps the same input id across re-renders', () => {
       render(<CioAutocomplete apiKey={DEMO_API_KEY} onSubmit={() => {}} />);
 

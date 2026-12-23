@@ -103,8 +103,8 @@ When no children are provided, `SearchInput` renders a form with:
 ```jsx
 // Default structure
 <form {...getFormProps()}>
-  <label {...getLabelProps()} htmlFor="cio-input">
-    <input id="cio-input" {...getInputProps()} />
+  <label {...getLabelProps()}>
+    <input {...getInputProps()} />
   </label>
   <button className="cio-clear-btn" onClick={() => setQuery('')}>
     {/* Clear icon */}
