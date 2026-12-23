@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useState } from 'react';
 import { useCombobox, UseComboboxProps, UseComboboxReturnValue } from 'downshift';
 import ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
 import { Nullable } from '@constructor-io/constructorio-client-javascript/lib/types';
@@ -31,14 +31,14 @@ const useDownShift: UseDownShift = ({
   previousQuery = '',
   ...rest
 }) => {
-  const idRef = useRef<string>();
-  if (!idRef.current) {
-    idRef.current = `cio-autocomplete-${idCounter}`;
+  const [id] = useState(() => {
+    const nextId = `cio-autocomplete-${idCounter}`;
     idCounter += 1;
-  }
+    return nextId;
+  });
 
   return useCombobox({
-    id: idRef.current,
+    id,
     items,
     itemToString: (item) => item?.value || '',
     onSelectedItemChange({ selectedItem }) {
