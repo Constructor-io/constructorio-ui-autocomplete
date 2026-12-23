@@ -11,7 +11,7 @@ concurrency:
 jobs:
   test-storybook:
     timeout-minutes: 15
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out code
         uses: actions/checkout@v2
@@ -26,7 +26,7 @@ jobs:
       - name: Run Tests
         run: npm run test-storybook:ci
   test-build-scripts:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: test-storybook
     steps:
       - uses: actions/checkout@v2
