@@ -187,10 +187,10 @@ function CustomAutocomplete() {
   return (
     <div className={autocompleteClassName}>
       <form {...getFormProps()}>
-        <label htmlFor="search-input" {...getLabelProps()}>
+        <label {...getLabelProps()} htmlFor={inputProps.id}>
           <span className="sr-only">Search</span>
         </label>
-        <input id="search-input" {...inputProps} />
+        <input {...inputProps} />
         <button
           type="button"
           hidden={!inputProps.value}
