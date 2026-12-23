@@ -59,13 +59,12 @@ Pass a render function to fully customize the input UI:
 
       return (
         <form {...getFormProps()} className="custom-search-form">
-          <label {...getLabelProps()} htmlFor="search-input">
+          <label {...getLabelProps()} htmlFor={inputProps.id}>
             <span className="sr-only">Search products</span>
           </label>
 
           <div className="input-wrapper">
             <input
-              id="search-input"
               {...inputProps}
               placeholder="What are you looking for?"
             />
