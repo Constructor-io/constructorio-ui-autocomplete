@@ -1,6 +1,15 @@
 import ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
 import { ConstructorClientOptions } from '@constructor-io/constructorio-client-javascript/lib/types';
-import { Item, Section, UserDefinedSection, SectionsData, Translations, PodData } from '../types';
+import {
+  Item,
+  Section,
+  UserDefinedSection,
+  SectionsData,
+  Translations,
+  PodData,
+  RecommendationsSectionConfiguration,
+} from '../types';
+import { DEFAULT_RECOMMENDATION_INDEX_SECTION } from '../constants';
 import version from '../version';
 
 export type GetItemPosition = (args: { item: Item; items: Item[] }) => {
@@ -82,6 +91,37 @@ export const getCioClient = (apiKey?: string, cioClientOptions?: ConstructorClie
   return null;
 };
 
+// The fields of a recommendations section that are sent with its request. Two sections can share
+// a podId and an indexSectionName and still ask for different results through any of them.
+const RECOMMENDATION_REQUEST_PARAMETERS = [
+  'numResults',
+  'itemIds',
+  'term',
+  'filters',
+  'variationsMap',
+  'hiddenFields',
+  'preFilterExpression',
+  'fmtOptions',
+] as const;
+
+type RecommendationPodKeySource = Pick<
+  RecommendationsSectionConfiguration,
+  'podId' | 'indexSectionName'
+> &
+  Partial<
+    Pick<RecommendationsSectionConfiguration, (typeof RECOMMENDATION_REQUEST_PARAMETERS)[number]>
+  >;
+
+export const getRecommendationPodKey = (section: RecommendationPodKeySource) => {
+  const { podId, indexSectionName } = section;
+  const podKey = `${podId}::${indexSectionName ?? DEFAULT_RECOMMENDATION_INDEX_SECTION}`;
+  const requestParameters = RECOMMENDATION_REQUEST_PARAMETERS.filter(
+    (name) => section[name] !== undefined
+  ).map((name) => [name, section[name]]);
+
+  return requestParameters.length ? `${podKey}::${JSON.stringify(requestParameters)}` : podKey;
+};
+
 export const getActiveSectionsWithData = (
   activeSections: UserDefinedSection[],
   sectionsResults: SectionsData,
@@ -99,7 +139,7 @@ export const getActiveSectionsWithData = (
         sectionData = sectionsResults[sectionConfig.displayName];
         break;
       case 'recommendations':
-        sectionData = sectionsResults[sectionConfig.podId];
+        sectionData = sectionsResults[getRecommendationPodKey(sectionConfig)];
         break;
       case 'custom':
         // Copy id from data to the top level
@@ -126,8 +166,8 @@ export const getActiveSectionsWithData = (
       };
 
       if (sectionConfig.type === 'recommendations') {
-        section.displayName =
-          sectionConfig.displayName || podsData[sectionConfig.podId].displayName;
+        const podKey = getRecommendationPodKey(sectionConfig);
+        section.displayName = sectionConfig.displayName || podsData[podKey]?.displayName;
       }
 
       // If ref passed as part of `SectionConfiguration`, use it.

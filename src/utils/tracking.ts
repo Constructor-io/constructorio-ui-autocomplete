@@ -22,11 +22,12 @@ export const trackRecommendationView = (
   cioClient: Nullable<ConstructorIOClient>
 ) => {
   if (target.dataset.cnstrcRecommendationsPodId) {
-    // Pull recommendations from activeSectionsWithData by podId surfaced on target
+    // Match the section by the element it renders into, which is the one the observer watches.
+    // A podId may be reused across sections (Products vs. Search Suggestions), and the same pod
+    // and section may be reused with different filters, so the target's data attributes can be
+    // identical for two sections.
     const recommendationSection = activeSectionsWithData.find(
-      (section) =>
-        isRecommendationsSection(section) &&
-        section.podId === target.dataset.cnstrcRecommendationsPodId
+      (section) => isRecommendationsSection(section) && section.ref?.current === target
     );
     const recommendationItems = recommendationSection?.data.map((item) => ({
       itemId: item.data?.id as string | undefined,

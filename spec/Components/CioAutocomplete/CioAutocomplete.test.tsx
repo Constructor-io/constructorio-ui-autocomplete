@@ -1,7 +1,7 @@
 /* eslint-disable no-console */
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { CioAutocomplete } from '../../../src';
 import { mockCioClientJS } from '../../test-utils';
 import * as helpers from '../../../src/utils/helpers';
@@ -686,6 +686,194 @@ describe('CioAutocomplete Client-Side Rendering', () => {
         expect(firstItem.getAttribute(cnstrcDataAttrs.common.itemId)).toBeTruthy();
         expect(firstItem).toHaveAttribute(cnstrcDataAttrs.recommendations.strategyId, 'bestsellers');
       }
+    });
+
+    it('Fetches a zero-state recommendations pod once after its response lands', async () => {
+      const cioJsClient = mockCioClientJS();
+
+      render(
+        <CioAutocomplete
+          cioJsClient={cioJsClient}
+          onSubmit={onSubmit}
+          openOnFocus
+          zeroStateSections={[{ type: 'recommendations', podId: 'bestsellers', numResults: 6 }]}
+        />
+      );
+
+      fireEvent.focus(screen.getByRole('combobox'));
+
+      const resultsContainer = await screen.findByTestId('cio-results', {}, { timeout: 5000 });
+      await waitFor(
+        () => {
+          expect(
+            resultsContainer.querySelector(
+              `[${cnstrcDataAttrs.recommendations.recommendationsContainer}]`
+            )
+          ).not.toBeNull();
+        },
+        { timeout: 5000 }
+      );
+
+      // Let the podsData update re-render; a refetch loop would call the API again here
+      await act(async () => {
+        await new Promise((resolve) => {
+          setTimeout(resolve, 200);
+        });
+      });
+
+      expect(cioJsClient.recommendations.getRecommendations).toHaveBeenCalledTimes(1);
+    });
+
+    it('Renders two recommendation sections that share a podId but target different indexSectionName', async () => {
+      const cioJsClient = mockCioClientJS();
+      cioJsClient.recommendations.getRecommendations = jest.fn((podId: string, params: any) =>
+        Promise.resolve({
+          request: { section: params.section, num_results: 1, pod_id: podId },
+          response: {
+            results: [
+              {
+                data: {
+                  id: `${params.section}-id`,
+                  url: 'no-url',
+                  description: 'description',
+                  price: 1,
+                  image_url: 'example.jpg',
+                },
+                value: `${params.section}-value`,
+                strategy: { id: 'bestsellers' },
+              },
+            ],
+            total_num_results: 1,
+            pod: { id: 'bestsellers', display_name: 'Best Sellers' },
+          },
+          result_id: `result-${params.section}`,
+        })
+      );
+
+      render(
+        <CioAutocomplete
+          cioJsClient={cioJsClient}
+          onSubmit={onSubmit}
+          openOnFocus
+          zeroStateSections={[
+            { type: 'recommendations', podId: 'bestsellers', indexSectionName: 'Products' },
+            {
+              type: 'recommendations',
+              podId: 'bestsellers',
+              indexSectionName: 'Search Suggestions',
+            },
+          ]}
+        />
+      );
+
+      fireEvent.focus(screen.getByRole('combobox'));
+
+      const resultsContainer = await screen.findByTestId('cio-results', {}, { timeout: 5000 });
+
+      const recommendationContainers = await waitFor(
+        () => {
+          const containers = resultsContainer.querySelectorAll(
+            `[${cnstrcDataAttrs.recommendations.recommendationsContainer}]`
+          );
+          expect(containers.length).toBe(2);
+          return containers;
+        },
+        { timeout: 5000 }
+      );
+
+      const sections = Array.from(recommendationContainers).map((container) => {
+        const itemSections = Array.from(
+          container.querySelectorAll(`[${cnstrcDataAttrs.common.itemSection}]`)
+        ).map((el) => el.getAttribute(cnstrcDataAttrs.common.itemSection));
+        return { container, itemSections };
+      });
+
+      const productSection = sections.find((s) => s.itemSections.includes('Products'));
+      const suggestionsSection = sections.find((s) =>
+        s.itemSections.includes('Search Suggestions')
+      );
+
+      expect(productSection).toBeDefined();
+      expect(suggestionsSection).toBeDefined();
+      expect(productSection).not.toBe(suggestionsSection);
+
+      expect(productSection!.container.textContent).toContain('Products-value');
+      expect(suggestionsSection!.container.textContent).toContain('Search Suggestions-value');
+      expect(productSection!.container.textContent).not.toContain('Search Suggestions-value');
+      expect(suggestionsSection!.container.textContent).not.toContain('Products-value');
+    });
+
+    it('Renders two recommendation sections that share a podId and indexSectionName but use different filters', async () => {
+      const cioJsClient = mockCioClientJS();
+      cioJsClient.recommendations.getRecommendations = jest.fn((podId: string, params: any) => {
+        const group = params.filters.group_id;
+        return Promise.resolve({
+          request: { section: params.section, num_results: 1, pod_id: podId },
+          response: {
+            results: [
+              {
+                data: {
+                  id: `group-${group}-id`,
+                  url: 'no-url',
+                  description: 'description',
+                  price: 1,
+                  image_url: 'example.jpg',
+                },
+                value: `group-${group}-value`,
+                strategy: { id: 'bestsellers' },
+              },
+            ],
+            total_num_results: 1,
+            pod: { id: 'bestsellers', display_name: 'Best Sellers' },
+          },
+          result_id: `result-group-${group}`,
+        });
+      });
+
+      render(
+        <CioAutocomplete
+          cioJsClient={cioJsClient}
+          onSubmit={onSubmit}
+          openOnFocus
+          zeroStateSections={[
+            {
+              type: 'recommendations',
+              podId: 'bestsellers',
+              indexSectionName: 'Products',
+              filters: { group_id: '1657' },
+            },
+            {
+              type: 'recommendations',
+              podId: 'bestsellers',
+              indexSectionName: 'Products',
+              filters: { group_id: '585' },
+            },
+          ]}
+        />
+      );
+
+      fireEvent.focus(screen.getByRole('combobox'));
+
+      const resultsContainer = await screen.findByTestId('cio-results', {}, { timeout: 5000 });
+
+      const [firstContainer, secondContainer] = await waitFor(
+        () => {
+          const containers = resultsContainer.querySelectorAll(
+            `[${cnstrcDataAttrs.recommendations.recommendationsContainer}]`
+          );
+          expect(containers.length).toBe(2);
+          return Array.from(containers);
+        },
+        { timeout: 5000 }
+      );
+
+      expect(firstContainer.textContent).toContain('group-1657-value');
+      expect(firstContainer.textContent).not.toContain('group-585-value');
+      expect(secondContainer.textContent).toContain('group-585-value');
+      expect(secondContainer.textContent).not.toContain('group-1657-value');
+
+      expect(firstContainer).toHaveAttribute(cnstrcDataAttrs.common.resultId, 'result-group-1657');
+      expect(secondContainer).toHaveAttribute(cnstrcDataAttrs.common.resultId, 'result-group-585');
     });
   });
 
