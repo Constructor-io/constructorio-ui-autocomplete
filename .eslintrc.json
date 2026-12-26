@@ -104,6 +104,7 @@
     "lib/**/*.d.ts",
     "docs/**/*.js",
     "jest.setup.js",
+    "scripts/**/*.js",
     "**/*.mdx"
   ]
 }

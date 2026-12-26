@@ -39,3 +39,5 @@ jobs:
         run: npm run build-storybook
       - name: test run compile without error
         run: npm run compile
+      - name: test ESM entry loads in Node
+        run: node --input-type=module -e "await import('@constructor-io/constructorio-ui-autocomplete')"
