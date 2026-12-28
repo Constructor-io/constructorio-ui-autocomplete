@@ -93,6 +93,8 @@ const useDebouncedFetchSection = (
   }, [autocompleteSections, advancedParameters]);
 
   useEffect(() => {
+    let isCurrent = true;
+
     (async () => {
       const trimmedTerm = debouncedSearchTerm.trim();
 
@@ -103,7 +105,7 @@ const useDebouncedFetchSection = (
             debouncedSearchTerm,
             autocompleteParameters
           );
-          if (response) {
+          if (response && isCurrent) {
             const newSectionsData = transformResponse(response, {
               numTermsWithGroupSuggestions,
               numGroupsSuggestedPerTerm,
@@ -118,6 +120,10 @@ const useDebouncedFetchSection = (
         setSectionsData({ sectionsData: {}, request: {}, totalNumResultsPerSection: {} });
       }
     })();
+
+    return () => {
+      isCurrent = false;
+    };
   }, [
     debouncedSearchTerm,
     cioClient,
