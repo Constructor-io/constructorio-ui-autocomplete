@@ -23,9 +23,6 @@ export const trackRecommendationView = (
   cioClient: Nullable<ConstructorIOClient>
 ) => {
   if (target.dataset.cnstrcRecommendationsPodId) {
-    // Match by composite podKey (podId + indexSectionName), since a single podId may be
-    // reused across multiple sections (e.g. Products vs. Search Suggestions). Both sides
-    // funnel through getRecommendationPodKey so the default section handling stays consistent.
     const targetPodKey = getRecommendationPodKey({
       podId: target.dataset.cnstrcRecommendationsPodId,
       indexSectionName: target.dataset.cnstrcSection,
