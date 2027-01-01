@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { PodData, UserDefinedSection } from '../../types';
 import { isRecommendationsSection } from '../../typeGuards';
+import { getRecommendationPodKey } from '../../utils/helpers';
 
 export default function useActiveSections(
   query: string,
@@ -21,7 +22,7 @@ export default function useActiveSections(
         const mergedConfig = config;
 
         if (isRecommendationsSection(config)) {
-          const podData = podsData?.[config.podId];
+          const podData = podsData?.[getRecommendationPodKey(config)];
           const libraryDisplayName = config.displayName;
           const dashboardDisplayName = podData?.displayName;
 
@@ -35,6 +36,9 @@ export default function useActiveSections(
 
   return {
     activeSections: activeSectionsTransformed,
+    // The un-merged state: its identity changes only on setActiveSections, not on every podsData
+    // update, so fetching from it doesn't refetch each time a pod response lands.
+    activeSectionsConfig: activeSections,
     showZeroStateSections,
     setActiveSections,
   };

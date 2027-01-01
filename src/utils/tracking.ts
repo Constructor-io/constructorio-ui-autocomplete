@@ -2,6 +2,7 @@ import { Nullable } from '@constructor-io/constructorio-client-javascript';
 import ConstructorIOClient from '@constructor-io/constructorio-client-javascript/lib/types/constructorio';
 import { isRecommendationsSection } from '../typeGuards';
 import { Section } from '../types';
+import { getRecommendationPodKey } from './helpers';
 
 // eslint-disable-next-line import/no-cycle
 import { CONSTANTS, storeRecentSearches, storeRecentAction } from './beaconUtils';
@@ -22,11 +23,13 @@ export const trackRecommendationView = (
   cioClient: Nullable<ConstructorIOClient>
 ) => {
   if (target.dataset.cnstrcRecommendationsPodId) {
-    // Pull recommendations from activeSectionsWithData by podId surfaced on target
+    const targetPodKey = getRecommendationPodKey({
+      podId: target.dataset.cnstrcRecommendationsPodId,
+      indexSectionName: target.dataset.cnstrcSection,
+    });
     const recommendationSection = activeSectionsWithData.find(
       (section) =>
-        isRecommendationsSection(section) &&
-        section.podId === target.dataset.cnstrcRecommendationsPodId
+        isRecommendationsSection(section) && getRecommendationPodKey(section) === targetPodKey
     );
     const recommendationItems = recommendationSection?.data.map((item) => ({
       itemId: item.data?.id as string | undefined,
